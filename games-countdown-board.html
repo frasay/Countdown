@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games Countdown Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#141517;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+#app{display:flex;height:100%}
+#stageArea{flex:1;position:relative;overflow:hidden;background:#141517}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#3f4044;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.bg.default{background:
+  repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 3px,transparent 3px 22px),
+  radial-gradient(ellipse at 80% 10%,#5a5b60 0%,transparent 55%),
+  linear-gradient(160deg,#4a4b50 0%,#36373b 55%,#2a2b2e 100%)}
+.overlay{position:absolute;inset:0;background:#000;pointer-events:none}
+.content{position:absolute;transform-origin:0 0}
+.section{padding:18px 0 26px}
+.section.divided + .section.divided{border-top:3px solid rgba(255,255,255,.8)}
+.sec-title{font-family:Oswald,'Arial Narrow',Arial,sans-serif;font-weight:500;font-size:40px;letter-spacing:.3px;text-transform:uppercase;margin:0 0 18px;line-height:1.1}
+.row{display:flex;gap:80px;align-items:center;flex-wrap:nowrap}
+.event{display:flex;align-items:center;gap:16px}
+.logo{width:150px;height:150px;display:flex;align-items:center;justify-content:center;border-radius:4px;overflow:hidden;flex:none}
+.logo.card{background:#fff;box-shadow:0 6px 14px rgba(0,0,0,.45);padding:12px}
+.logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.logo .ph{font-family:Oswald,'Arial Narrow',Arial,sans-serif;font-size:17px;line-height:1.2;overflow-wrap:anywhere;color:#333;text-align:center;text-transform:uppercase;padding:6px}
+.logo:not(.card) .ph{color:#fff;border:2px dashed rgba(255,255,255,.5);width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.digits{display:flex;gap:8px;perspective:700px}
+.tile{width:112px;height:150px;background:linear-gradient(#202020 0%,#151515 49.5%,#0b0b0b 50.5%,#121212 100%);border-radius:6px;position:relative;color:#fff;font:500 112px/150px 'Helvetica Neue',Helvetica,Arial,sans-serif;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.tile::after{content:'';position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.75)}
+.tile span{display:block;transform-origin:50% 50%}
+.tile.flip span{animation:flip .55s cubic-bezier(.3,.6,.4,1) both}
+@keyframes flip{0%{transform:rotateX(-90deg);opacity:.3}100%{transform:rotateX(0);opacity:1}}
+.dtg{font-family:Oswald,'Arial Narrow',Arial,sans-serif;font-size:32px;line-height:1.05;text-transform:uppercase;margin-left:4px;max-width:130px}
+
+/* Edit panel */
+#panel{width:400px;flex:none;height:100%;overflow-y:auto;background:#f6f6f7;border-left:1px solid #ddd;color:#222;font-size:14px}
+#panel header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e2e2e5;padding:14px 16px}
+#panel h1{font-size:16px;margin:0 0 10px;font-weight:600}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;border:1px solid #c9c9ce;background:#fff;color:#222;border-radius:6px;padding:7px 11px;cursor:pointer}
+button:hover{background:#f0f0f2}
+button.primary{background:#1d1e22;color:#fff;border-color:#1d1e22}
+button.primary:hover{background:#3a3b40}
+button.danger{color:#b42318;border-color:#f0c4c0}
+button.small{padding:4px 8px;font-size:12px}
+details{border-bottom:1px solid #e2e2e5;background:#fff;margin-top:10px}
+summary{padding:12px 16px;font-weight:600;cursor:pointer}
+.pad{padding:0 16px 16px}
+label.f{display:block;margin:10px 0 4px;font-size:12px;font-weight:600;color:#555}
+input[type=text],input[type=date]{width:100%;font:inherit;padding:7px 9px;border:1px solid #c9c9ce;border-radius:6px;background:#fff}
+input[type=range]{width:100%}
+.check{display:flex;align-items:center;gap:8px;margin-top:10px}
+.sec-card{border:1px solid #dcdce0;border-radius:8px;padding:12px;margin-top:12px;background:#fafafa}
+.ev-card{border:1px solid #e4e4e8;border-radius:8px;padding:10px;margin-top:10px;background:#fff}
+.ev-head{display:flex;gap:10px;align-items:center}
+.thumb{width:54px;height:54px;border:1px solid #ddd;border-radius:4px;background:#fff center/contain no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;text-align:center}
+.muted{color:#666;font-size:12px;margin-top:6px}
+.note{font-size:12px;color:#555;background:#f3f4f6;border-radius:6px;padding:8px 10px;margin-top:10px}
+#status{font-size:12px;color:#2e7d32;margin-top:8px;min-height:16px}
+#status.err{color:#b42318}
+
+/* View mode */
+body.view #panel{display:none}
+body.view #stage{box-shadow:none}
+body.view.hide-cursor,body.view.hide-cursor *{cursor:none}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none}
+#hint.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stageArea"><div id="stage"></div></div>
+  <aside id="panel"></aside>
+</div>
+<div id="hint">Press Esc to return to edit mode</div>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<script>window.__EMBEDDED__ = null; //EMBED</script>
+<script>
+(function(){
+'use strict';
+const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const STORE_KEY = 'gamesCountdownBoard.v1';
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DEFAULT = {
+  settings: { label: 'Days to go', overlay: 0, scale: 1, left: 90, top: 50, showDividers: true, textColour: '#d9dadc', background: null },
+  sections: [
+    { id: uid(), title: 'Olympic & Paralympic Games', events: [
+      { id: uid(), name: 'LA28 Olympic Games', date: '2028-07-14', logo: null, card: true },
+      { id: uid(), name: 'LA28 Paralympic Games', date: '2028-08-15', logo: null, card: true } ] },
+    { id: uid(), title: 'Winter Olympic & Paralympic Games', events: [
+      { id: uid(), name: 'French Alps 2030 Olympic Winter Games', date: '2030-02-01', logo: null, card: true },
+      { id: uid(), name: 'French Alps 2030 Paralympic Winter Games', date: '2030-03-01', logo: null, card: true } ] },
+    { id: uid(), title: 'Commonwealth Games', events: [
+      { id: uid(), name: 'Commonwealth Games Amdavad 2030', date: '2030-10-18', logo: null, card: true } ] }
+  ]
+};
+
+const embedded = window.__EMBEDDED__;
+const params = new URLSearchParams(location.search);
+const locked = !!embedded || params.has('view') || location.hash === '#view';
+
+function load(){ try { const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+let state = embedded ? embedded : (load() || clone(DEFAULT));
+state.settings = Object.assign({}, DEFAULT.settings, state.settings || {});
+
+const stage = document.getElementById('stage');
+const stageArea = document.getElementById('stageArea');
+const panel = document.getElementById('panel');
+const hint = document.getElementById('hint');
+const fileImg = document.getElementById('fileImg');
+const fileJson = document.getElementById('fileJson');
+
+let statusTimer;
+function setStatus(msg, err){
+  const el = document.getElementById('status'); if (!el) return;
+  el.textContent = msg; el.className = err ? 'err' : '';
+  clearTimeout(statusTimer); if (!err) statusTimer = setTimeout(() => { el.textContent = ''; }, 2500);
+}
+function save(){
+  if (locked) return;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); setStatus('Saved in this browser'); }
+  catch(e){ setStatus('Could not save: images are too large for browser storage. Try smaller images.', true); }
+}
+
+/* ---------- Countdown maths ---------- */
+function todayKey(){ const n = new Date(); return n.getFullYear()+'-'+n.getMonth()+'-'+n.getDate(); }
+function daysTo(s){
+  if (!s) return null;
+  const [y,m,d] = s.split('-').map(Number);
+  const target = new Date(y, m-1, d);
+  const n = new Date(); const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  return Math.max(0, Math.round((target - today) / 86400000));
+}
+
+/* ---------- Stage render ---------- */
+let lastDigits = {};
+function renderStage(){
+  const s = state.settings;
+  const bg = s.background ? `<div class="bg" style="background-image:url('${s.background}')"></div>` : '<div class="bg default"></div>';
+  const label = esc(s.label).split(' ');
+  const labelHtml = label.length > 2 ? esc(s.label) : label.join('<br>');
+  const newDigits = {};
+  const sections = state.sections.map(sec => {
+    const events = sec.events.map(ev => {
+      const days = daysTo(ev.date);
+      const str = days == null ? '--' : String(days);
+      newDigits[ev.id] = str;
+      const prev = lastDigits[ev.id] || '';
+      const tiles = str.split('').map((ch, i) => {
+        const prevCh = prev.length === str.length ? prev[i] : null;
+        const flip = prevCh !== ch;
+        return `<div class="tile${flip ? ' flip' : ''}"><span style="animation-delay:${flip ? i*90 : 0}ms">${ch === '-' ? '&ndash;' : ch}</span></div>`;
+      }).join('');
+      const logo = ev.logo ? `<img src="${ev.logo}" alt="${esc(ev.name)}">` : `<div class="ph">${esc(ev.name)}</div>`;
+      return `<div class="event"><div class="logo${ev.card ? ' card' : ''}">${logo}</div><div class="digits" aria-label="${esc(str)} ${esc(s.label)}">${tiles}</div><div class="dtg" style="color:${esc(s.textColour)}">${labelHtml}</div></div>`;
+    }).join('');
+    return `<div class="section${s.showDividers ? ' divided' : ''}"><h2 class="sec-title" style="color:${esc(s.textColour)}">${esc(sec.title)}</h2><div class="row">${events}</div></div>`;
+  }).join('');
+  stage.innerHTML = bg + `<div class="overlay" style="opacity:${s.overlay/100}"></div>` +
+    `<div class="content" style="left:${s.left}px;top:${s.top}px;transform:scale(${s.scale})">${sections}</div>`;
+  // dividers stretch to widest row
+  const content = stage.querySelector('.content');
+  content.style.width = 'max-content';
+  lastDigits = newDigits;
+}
+
+function fit(){
+  const w = stageArea.clientWidth, h = stageArea.clientHeight;
+  const pad = document.body.classList.contains('view') ? 0 : 24;
+  const sc = Math.min((w - pad*2) / 1920, (h - pad*2) / 1080);
+  stage.style.transform = `scale(${sc})`;
+  stage.style.left = ((w - 1920*sc) / 2) + 'px';
+  stage.style.top = ((h - 1080*sc) / 2) + 'px';
+  if (document.body.classList.contains('view')) stageArea.style.background = '#000'; else stageArea.style.background = '#141517';
+}
+window.addEventListener('resize', fit);
+
+/* ---------- Edit panel ---------- */
+function renderPanel(){
+  if (locked) return;
+  const s = state.settings;
+  const secHtml = state.sections.map((sec, si) => {
+    const evs = sec.events.map((ev, ei) => `
+      <div class="ev-card">
+        <div class="ev-head">
+          <div class="thumb" style="${ev.logo ? `background-image:url('${ev.logo}')` : ''}">${ev.logo ? '' : 'No logo'}</div>
+          <div style="flex:1">
+            <div class="btnrow">
+              <button class="small" data-act="logo" data-s="${si}" data-e="${ei}">${ev.logo ? 'Replace logo' : 'Upload logo'}</button>
+              ${ev.logo ? `<button class="small" data-act="rmlogo" data-s="${si}" data-e="${ei}">Remove</button>` : ''}
+            </div>
+            <label class="check" style="margin-top:6px"><input type="checkbox" data-ev="card" data-s="${si}" data-e="${ei}" ${ev.card ? 'checked' : ''}> White card behind logo</label>
+          </div>
+        </div>
+        <label class="f">Event name (shown if no logo)</label>
+        <input type="text" data-ev="name" data-s="${si}" data-e="${ei}" value="${esc(ev.name)}">
+        <label class="f">Countdown end date</label>
+        <input type="date" data-ev="date" data-s="${si}" data-e="${ei}" value="${esc(ev.date)}">
+        <div class="muted">${ev.date ? daysTo(ev.date) + ' days to go' : 'No date set'}</div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="small" data-act="evup" data-s="${si}" data-e="${ei}" ${ei===0?'disabled':''}>Move up</button>
+          <button class="small" data-act="evdown" data-s="${si}" data-e="${ei}" ${ei===sec.events.length-1?'disabled':''}>Move down</button>
+          <button class="small danger" data-act="rmev" data-s="${si}" data-e="${ei}">Remove event</button>
+        </div>
+      </div>`).join('');
+    return `
+    <div class="sec-card">
+      <label class="f" style="margin-top:0">Section heading</label>
+      <input type="text" data-sec="title" data-s="${si}" value="${esc(sec.title)}">
+      ${evs}
+      <div class="btnrow" style="margin-top:10px">
+        <button class="small" data-act="addev" data-s="${si}">Add event</button>
+        <button class="small" data-act="secup" data-s="${si}" ${si===0?'disabled':''}>Move section up</button>
+        <button class="small" data-act="secdown" data-s="${si}" ${si===state.sections.length-1?'disabled':''}>Move section down</button>
+        <button class="small danger" data-act="rmsec" data-s="${si}">Delete section</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  panel.innerHTML = `
+  <header>
+    <h1>Countdown board editor</h1>
+    <div class="btnrow">
+      <button class="primary" data-act="view">View mode</button>
+      <button data-act="viewfs">View full screen</button>
+    </div>
+    <div id="status"></div>
+  </header>
+
+  <details open><summary>Background and layout</summary><div class="pad">
+    <label class="f">Background image</label>
+    <div class="btnrow">
+      <button data-act="bg">${s.background ? 'Replace background' : 'Upload background'}</button>
+      ${s.background ? '<button data-act="rmbg">Remove</button>' : ''}
+    </div>
+    <div class="muted">Best at 1920 x 1080 pixels (16:9). Keep the top-left area fairly plain so the countdowns stay readable.</div>
+    <label class="f">Darken background (${s.overlay}%)</label>
+    <input type="range" min="0" max="80" step="1" data-set="overlay" value="${s.overlay}">
+    <label class="f">Countdown size (${Math.round(s.scale*100)}%)</label>
+    <input type="range" min="0.5" max="1.4" step="0.01" data-set="scale" value="${s.scale}">
+    <label class="f">Distance from left edge</label>
+    <input type="range" min="0" max="900" step="1" data-set="left" value="${s.left}">
+    <label class="f">Distance from top edge</label>
+    <input type="range" min="0" max="600" step="1" data-set="top" value="${s.top}">
+    <label class="f">Countdown label</label>
+    <input type="text" data-set="label" value="${esc(s.label)}">
+    <label class="f">Heading and label colour</label>
+    <input type="color" data-set="textColour" value="${esc(s.textColour)}">
+    <label class="check"><input type="checkbox" data-set="showDividers" ${s.showDividers ? 'checked' : ''}> Show divider lines between sections</label>
+  </div></details>
+
+  <details open><summary>Sections and events</summary><div class="pad">
+    ${secHtml}
+    <div class="btnrow" style="margin-top:12px"><button data-act="addsec">Add section</button></div>
+  </div></details>
+
+  <details><summary>Save, share and reset</summary><div class="pad">
+    <div class="note">Changes save automatically in this browser only. To use the board on another computer or a TV screen, download the view-only file and open it there.</div>
+    <div class="btnrow" style="margin-top:12px">
+      <button class="primary" data-act="exporthtml">Download view-only file</button>
+      <button data-act="exportjson">Download settings</button>
+      <button data-act="importjson">Load settings</button>
+      <button class="danger" data-act="reset">Reset to default</button>
+    </div>
+    <div class="muted">You can also open this editor file with <b>?view</b> on the end of the web address to show view mode only.</div>
+  </div></details>`;
+}
+
+/* ---------- Image handling ---------- */
+function readImage(file, maxW, maxH, keepAlpha){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      if (file.type === 'image/svg+xml') return resolve(reader.result);
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const r = Math.min(1, maxW / img.width, maxH / img.height);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+let imgTarget = null;
+fileImg.addEventListener('change', async () => {
+  const f = fileImg.files[0]; fileImg.value = '';
+  if (!f || !imgTarget) return;
+  try {
+    if (imgTarget.type === 'bg') state.settings.background = await readImage(f, 2400, 1350, false);
+    else state.sections[imgTarget.s].events[imgTarget.e].logo = await readImage(f, 400, 400, true);
+    lastDigits = Object.assign({}, lastDigits);
+    renderStage(); renderPanel(); save();
+  } catch(e){ setStatus('That image could not be read.', true); }
+});
+
+/* ---------- Panel events ---------- */
+panel.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.set){
+    const k = d.set;
+    if (t.type === 'checkbox') state.settings[k] = t.checked;
+    else if (t.type === 'range') state.settings[k] = parseFloat(t.value);
+    else state.settings[k] = t.value;
+    const lbl = t.previousElementSibling;
+    if (k === 'overlay' && lbl) lbl.textContent = `Darken background (${t.value}%)`;
+    if (k === 'scale' && lbl) lbl.textContent = `Countdown size (${Math.round(t.value*100)}%)`;
+  } else if (d.sec){
+    state.sections[d.s][d.sec] = t.value;
+  } else if (d.ev){
+    const ev = state.sections[d.s].events[d.e];
+    ev[d.ev] = t.type === 'checkbox' ? t.checked : t.value;
+    if (d.ev === 'date'){ const m = t.parentElement.querySelector('.muted'); if (m) m.textContent = t.value ? daysTo(t.value) + ' days to go' : 'No date set'; }
+  } else return;
+  renderStage(); save();
+});
+
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const a = b.dataset.act, si = +b.dataset.s, ei = +b.dataset.e;
+  const secs = state.sections;
+  const swap = (arr, i, j) => { [arr[i], arr[j]] = [arr[j], arr[i]]; };
+  switch(a){
+    case 'view': enterView(false); return;
+    case 'viewfs': enterView(true); return;
+    case 'bg': imgTarget = {type:'bg'}; fileImg.click(); return;
+    case 'rmbg': state.settings.background = null; break;
+    case 'logo': imgTarget = {type:'logo', s:si, e:ei}; fileImg.click(); return;
+    case 'rmlogo': secs[si].events[ei].logo = null; break;
+    case 'addev': secs[si].events.push({ id: uid(), name: 'New event', date: '', logo: null, card: true }); break;
+    case 'rmev': if (!confirm('Remove this event?')) return; secs[si].events.splice(ei, 1); break;
+    case 'evup': swap(secs[si].events, ei, ei-1); break;
+    case 'evdown': swap(secs[si].events, ei, ei+1); break;
+    case 'addsec': secs.push({ id: uid(), title: 'New section', events: [{ id: uid(), name: 'New event', date: '', logo: null, card: true }] }); break;
+    case 'rmsec': if (!confirm('Delete this section and all its events?')) return; secs.splice(si, 1); break;
+    case 'secup': swap(secs, si, si-1); break;
+    case 'secdown': swap(secs, si, si+1); break;
+    case 'exportjson': download('countdown-board-settings.json', JSON.stringify(state, null, 2), 'application/json'); return;
+    case 'importjson': fileJson.click(); return;
+    case 'exporthtml': exportHtml(); return;
+    case 'reset': if (!confirm('Reset the board to the default events? Your uploaded images will be removed.')) return; state = clone(DEFAULT); break;
+    default: return;
+  }
+  renderStage(); renderPanel(); save();
+});
+
+fileJson.addEventListener('change', () => {
+  const f = fileJson.files[0]; fileJson.value = ''; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data || !Array.isArray(data.sections)) throw new Error();
+      state = data; state.settings = Object.assign({}, DEFAULT.settings, state.settings || {});
+      renderStage(); renderPanel(); save(); setStatus('Settings loaded');
+    } catch(e){ setStatus('That file is not a valid settings file.', true); }
+  };
+  r.readAsText(f);
+});
+
+function download(name, content, type){
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportHtml(){
+  const marker = 'window.__EMBEDDED__ = ' + 'null; //EMBED';
+  const json = JSON.stringify(state).replace(/</g, '\\u003c');
+  const html = SOURCE.replace(marker, () => 'window.__EMBEDDED__ = ' + json + '; //EMBED');
+  download('countdown-board-view.html', html, 'text/html');
+  setStatus('View-only file downloaded');
+}
+
+/* ---------- View mode ---------- */
+let viewFromFs = false, hintTimer, cursorTimer;
+function enterView(fs){
+  document.body.classList.add('view');
+  lastDigits = {}; renderStage(); fit();
+  if (!locked){ hint.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('show'), 2500); }
+  if (fs && document.documentElement.requestFullscreen){ viewFromFs = true; document.documentElement.requestFullscreen().catch(() => {}); }
+}
+function exitView(){
+  if (locked) return;
+  document.body.classList.remove('view', 'hide-cursor'); hint.classList.remove('show');
+  viewFromFs = false; fit();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('view')) exitView(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && viewFromFs) exitView(); setTimeout(fit, 50); });
+document.addEventListener('mousemove', () => {
+  document.body.classList.remove('hide-cursor'); clearTimeout(cursorTimer);
+  if (document.body.classList.contains('view')) cursorTimer = setTimeout(() => document.body.classList.add('hide-cursor'), 2000);
+});
+if (locked){
+  document.body.classList.add('view');
+  stage.addEventListener('dblclick', () => { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
+}
+
+/* ---------- Midnight refresh ---------- */
+let dayKey = todayKey();
+setInterval(() => { const k = todayKey(); if (k !== dayKey){ dayKey = k; renderStage(); if (!locked) renderPanel(); } }, 30000);
+
+renderStage(); renderPanel(); fit();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
